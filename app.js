@@ -142,11 +142,11 @@
 
   /* ---------- مطابقة السؤال بقاعدة المعرفة (من غير موديل) ---------- */
   var STOP = { "في":1,"من":1,"على":1,"عن":1,"الى":1,"هو":1,"هي":1,"انا":1,"انت":1,"هل":1,"مع":1,"لو":1,"كان":1,"ده":1,"دي":1,"دا":1,"اللي":1,"او":1,"بس":1,"يعني":1,"ممكن":1,"عايز":1,"عاوز":1,"فيه":1,"فيها":1,"ايه":1,"يكون":1,"ولا":1,"كل":1,"ما":1,"عندكم":1,"عندك":1,"ليه":1,"ازاي":1,"ال":1,"هنا":1,"بعد":1,"قبل":1 };
-  var SYN = { "بيفتح":"مواعيد","فاتح":"مواعيد","يقفل":"مواعيد","مقفول":"مواعيد","شغال":"مواعيد","امتي":"مواعيد","امتى":"مواعيد","المواعيد":"مواعيد","مواعيد":"مواعيد",
-    "بكام":"سعر","سعر":"سعر","اسعار":"سعر","تكلفه":"سعر","كام":"سعر","سعره":"سعر",
-    "استرجاع":"استرجاع","ارجاع":"استرجاع","ترجيع":"استرجاع","استبدال":"استرجاع","مرتجع":"استرجاع","ارجع":"استرجاع",
-    "توصيل":"توصيل","شحن":"توصيل","بيوصل":"توصيل","يوصل":"توصيل","توصيله":"توصيل",
-    "ضمان":"ضمان","عنوان":"عنوان","فين":"عنوان","مكان":"عنوان" };
+  var SYN = { "بيفتح":"مواعيد","فاتح":"مواعيد","بتفتحوا":"مواعيد","تفتحوا":"مواعيد","بتقفلوا":"مواعيد","تقفلوا":"مواعيد","يقفل":"مواعيد","مقفول":"مواعيد","شغال":"مواعيد","امتي":"مواعيد","امتى":"مواعيد","المواعيد":"مواعيد","مواعيد":"مواعيد","الساعه":"مواعيد",
+    "بكام":"سعر","سعر":"سعر","اسعار":"سعر","تكلفه":"سعر","سعره":"سعر","بكام؟":"سعر",
+    "استرجاع":"استرجاع","ارجاع":"استرجاع","ترجيع":"استرجاع","استبدال":"استرجاع","مرتجع":"استرجاع","ارجع":"استرجاع","ترجع":"استرجاع",
+    "توصيل":"توصيل","شحن":"توصيل","بيوصل":"توصيل","يوصل":"توصيل","توصيله":"توصيل","بتوصلوا":"توصيل","توصلوا":"توصيل","بتوصل":"توصيل","نوصل":"توصيل","هنوصل":"توصيل",
+    "ضمان":"ضمان","عنوان":"عنوان","فين":"عنوان","مكان":"عنوان","مكانكم":"عنوان" };
 
   function norm(s) {
     return String(s || "")
@@ -157,6 +157,14 @@
   }
   function tokens(s) {
     return norm(s).split(/[^\u0621-\u064A0-9a-z]+/).filter(function (t) { return t && t.length >= 2 && !STOP[t]; })
+      .map(function (t) { return SYN[t] || t; })
+      .map(function (t) { return (t.length > 4 && t.indexOf("\u0627\u0644") === 0) ? t.slice(2) : t; })
+      .map(function (t) { return SYN[t] || t; })
+      .map(function (t) {
+        if (t.length > 5 && t.indexOf("\u0644\u0644") === 0) return t.slice(2);
+        if (t.length > 4 && t.indexOf("\u0627\u0644") === 0) return t.slice(2);
+        return t;
+      })
       .map(function (t) { return SYN[t] || t; });
   }
   function rowScore(qt, row) {
@@ -520,10 +528,76 @@
     $("#aiNote").textContent = "الردود بتتولّد من قاعدة المعرفة عبر مزوّد مجاني مفتوح المصدر (Pollinations). مفيش مفتاح ولا فلوس.";
   }
 
+  /* ---------- الأسئلة الشائعة: ٦ أسئلة → بنود جاهزة ---------- */
+  var WIZ = [
+    { kind: "عام", title: "اسم المتجر", q: "اسم المتجر إيه؟ (الاسم اللي العميل يعرفه)" },
+    { kind: "منتجات", title: "المنتجات", q: "بتبيع إيه؟ اكتب أهم المنتجات أو الخدمات." },
+    { kind: "أسعار", title: "الأسعار", q: "الأسعار إزاي؟ اكتب أمثلة: «كذا بكذا جنيه»." },
+    { kind: "توصيل", title: "التوصيل", q: "التوصيل إزاي؟ المناطق، المدة، وفيه رسوم؟" },
+    { kind: "سياسة", title: "الاسترجاع والاستبدال", q: "سياسة الاسترجاع والاستبدال؟ المدة والشروط." },
+    { kind: "مواعيد", title: "مواعيد العمل", q: "مواعيد العمل؟ الأيام والأوقات." }
+  ];
+  var wiz = { i: 0, answers: [] };
+
+  function arNum(n) { return String(n).replace(/[0-9]/g, function (d) { return "٠١٢٣٤٥٦٧٨٩"[+d]; }); }
+  function wizOpen() {
+    wiz = { i: 0, answers: [] };
+    $("#wizardBox").hidden = false;
+    $("#kbEditor").hidden = true;
+    $("#kbNote").textContent = "";
+    wizPaint();
+  }
+  function wizPaint() {
+    var q = WIZ[wiz.i];
+    $("#wizStep").textContent = arNum(wiz.i + 1) + " من " + arNum(WIZ.length);
+    $("#wizQ").textContent = q.q;
+    $("#wizA").value = "";
+    $("#wizMsg").textContent = "";
+    $("#wizMsg").className = "lock__msg";
+    $("#wizA").focus();
+  }
+  function wizStep(skip) {
+    var val = String($("#wizA").value || "").trim();
+    if (!skip && !val) { $("#wizMsg").textContent = "اكتب إجابة، أو دوس «تخطي»."; $("#wizMsg").className = "lock__msg bad"; return; }
+    wiz.answers.push({ kind: WIZ[wiz.i].kind, title: WIZ[wiz.i].title, body: skip ? "" : val });
+    wiz.i++;
+    if (wiz.i < WIZ.length) { wizPaint(); return; }
+    wizSave();
+  }
+  function wizClose() { $("#wizardBox").hidden = true; }
+  function wizSave() {
+    var items = wiz.answers.filter(function (a) { return a.body; });
+    if (!items.length) {
+      wizClose();
+      $("#kbNote").textContent = "مفيش إجابات اتحفظت.";
+      return;
+    }
+    $("#wizNext").disabled = true;
+    $("#wizMsg").textContent = "بيتحفظ…";
+    $("#wizMsg").className = "lock__msg";
+    var i = 0, ok = 0;
+    function step() {
+      if (i >= items.length) {
+        $("#wizNext").disabled = false;
+        wizClose();
+        loadAdmin(true);
+        loadPublic();
+        $("#kbNote").textContent = "اتحفظت " + arNum(ok) + " معلومة في قاعدة المعرفة. تقدر تعدّل أي واحدة تحت.";
+        return;
+      }
+      var it = items[i++];
+      rpc("support_kb_save", { p_code: S.code, p_id: null, p_kind: it.kind, p_title: it.title, p_body: it.body, p_active: true })
+        .then(function (d) { if (d && d.ok) ok++; step(); })
+        .catch(function () { step(); });
+    }
+    step();
+  }
+
   var editing = null;
   function kbForm(row) {
     editing = row || null;
     $("#kbEditor").hidden = false;
+    $("#wizardBox").hidden = true;
     $("#kbKind").value = (row && row.kind) || "عام";
     $("#kbTitle").value = (row && row.title) || "";
     $("#kbBody").value = (row && row.body) || "";
@@ -624,6 +698,10 @@
     $("#refreshAlerts").addEventListener("click", function () { loadAdmin(); });
     $("#refreshChats").addEventListener("click", function () { loadAdmin(); });
     $("#kbNew").addEventListener("click", function () { kbForm(null); });
+    $("#kbWizard").addEventListener("click", wizOpen);
+    $("#wizNext").addEventListener("click", function () { wizStep(false); });
+    $("#wizSkip").addEventListener("click", function () { wizStep(true); });
+    $("#wizCancel").addEventListener("click", wizClose);
     $("#kbCancel").addEventListener("click", function () { $("#kbEditor").hidden = true; });
     $("#kbSave").addEventListener("click", saveKb);
     $("#oneBack").addEventListener("click", function () { switchTab("alerts"); loadAdmin(true); });
