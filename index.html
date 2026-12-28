@@ -8,7 +8,7 @@
 <meta name="theme-color" content="#FFC400">
 <meta name="description" content="خدمة عملاء بالذكاء الاصطناعي متدرّبة على معلومات المتجر، وبتبلّغ صاحب المتجر بأي حاجة محتاجة تدخّل بشري.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%23FFC400'/%3E%3Cpath d='M16 34v-4a16 16 0 0 1 32 0v4' fill='none' stroke='%23171614' stroke-width='4' stroke-linecap='round'/%3E%3Crect x='12' y='32' width='8' height='14' rx='3' fill='%23171614'/%3E%3Crect x='44' y='32' width='8' height='14' rx='3' fill='%23171614'/%3E%3Cpath d='M48 46v2a6 6 0 0 1-6 6h-8' fill='none' stroke='%23171614' stroke-width='4' stroke-linecap='round'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="./style.css?v=3">
+<link rel="stylesheet" href="./style.css?v=4">
 </head>
 <body>
 
@@ -127,9 +127,13 @@
       <div class="panel" id="panelKb">
         <div class="panel__head">
           <h3>قاعدة المعرفة</h3>
-          <button class="btn btn--solid btn--sm" id="kbNew" type="button">+ معلومة جديدة</button>
+          <span class="row">
+            <button class="btn btn--solid btn--sm" id="kbNew" type="button">+ معلومة جديدة</button>
+            <button class="btn btn--ghost btn--sm" id="kbWizard" type="button">املأ الأسئلة الشائعة</button>
+          </span>
         </div>
         <p class="note">الردود بتتكتب من اللي هنا وبس. أي حاجة مش مكتوبة هنا = تحويل ليك وتنبيه.</p>
+        <p class="note" id="kbNote"></p>
         <div class="editor" id="kbEditor" hidden>
           <label class="field__label" for="kbKind">النوع</label>
           <select class="field" id="kbKind">
@@ -149,6 +153,21 @@
             <button class="btn btn--ghost" id="kbCancel" type="button">إلغاء</button>
           </div>
           <p class="lock__msg" id="kbMsg" role="status"></p>
+        </div>
+        <div class="wizard" id="wizardBox" hidden>
+          <div class="wizard__top">
+            <span class="pill" id="wizStep">١ من ٦</span>
+            <span class="card__meta">إجاباتك بتتحول لبنود جاهزة في قاعدة المعرفة</span>
+          </div>
+          <p class="wizard__q" id="wizQ"></p>
+          <label class="sr" for="wizA">إجابتك</label>
+          <textarea class="field field--area" id="wizA" rows="3" placeholder="اكتب إجابتك هنا…"></textarea>
+          <div class="row">
+            <button class="btn btn--solid" id="wizNext" type="button">التالي</button>
+            <button class="btn btn--ghost" id="wizSkip" type="button">تخطي</button>
+            <button class="btn btn--ghost" id="wizCancel" type="button">إلغاء</button>
+          </div>
+          <p class="lock__msg" id="wizMsg" role="status"></p>
         </div>
         <div class="list" id="kbList"></div>
       </div>
@@ -193,7 +212,7 @@
 
 </main>
 
-<script src="./config.js?v=3"></script>
-<script src="./app.js?v=3"></script>
+<script src="./config.js?v=4"></script>
+<script src="./app.js?v=4"></script>
 </body>
 </html>
